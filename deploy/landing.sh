@@ -85,6 +85,22 @@ receive() {
   trap - EXIT
 }
 
+project_dir() {
+  local project=$1 path=$2 files=$3
+  [[ $project == "$service" ]] || abort "Unexpected project: $project"
+  # Hostinger's Docker Manager runs Compose from a disposable directory.
+  # Only trust its persistent config at this project's exact deployment path.
+  if [[ $path == /tmp/hstgr-*-dckr-mgr ]]; then
+    [[ ${files%%,*} == "/docker/$service/docker-compose.yml" ]] || abort "Unexpected Hostinger config: $files"
+    path=${files%%,*}
+    path=${path%/*}
+  fi
+  [[ $path == /* && $path != /tmp/* ]] || abort "Invalid project directory: $path"
+  [[ $files == "$path/docker-compose.yml" || $files == "$path/docker-compose.yml,$path/$override" ]] ||
+    abort "Additional or unexpected Compose files: $files"
+  printf '%s\n' "$path"
+}
+
 # Locate the actual running project. Never guess its filesystem location.
 locate() {
   (( EUID == 0 )) || abort 'Use sudo for setup and removal.'
@@ -95,13 +111,18 @@ locate() {
   path=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$id")
   files=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$id")
   project=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$id")
-  [[ $path == /* && -d $path && $project == "$service" ]] || abort "Unexpected project: $project in $path"
+  path=$(project_dir "$project" "$path" "$files")
+  [[ -d $path ]] || abort "Missing project directory: $path"
   cd "$path"
   echo "Project: $project in $path"
-  [[ $files == "$path/docker-compose.yml" || $files == "$path/docker-compose.yml,$path/$override" ]] ||
-    abort "Additional or unexpected Compose files: $files"
-  [[ $(sha256sum docker-compose.yml | cut -d' ' -f1) == 1319fe0af63ff56fbea342c1e53394be88391f7d1406f7b41c7916204e9b779e ]] ||
-    abort 'Compose file differs from the reviewed version. Check local changes first.'
+  [[ -f docker-compose.yml && ! -L docker-compose.yml ]] || abort 'Missing or linked Compose file.'
+  local digest
+  digest=$(sha256sum docker-compose.yml | cut -d' ' -f1)
+  # Accept the reviewed file with or without a single final line feed.
+  case $digest in
+    1319fe0af63ff56fbea342c1e53394be88391f7d1406f7b41c7916204e9b779e|44db24d6479094a9df8307df7b16487d323bcba684a72ab761e10794e4d7e180) ;;
+    *) abort "Compose file differs from the reviewed version. SHA256: $digest" ;;
+  esac
   [[ $(docker inspect -f '{{.Image}}' "$id") == "$(docker image inspect -f '{{.Id}}' "$service-$service")" ]] ||
     abort 'The local image tag differs from the running container.'
   compose=(docker compose -p "$service" -f docker-compose.yml)
@@ -132,7 +153,9 @@ setup() {
   local source_file
   source_file=$(realpath "$0")
   locate
-  for tool in curl git tar flock runuser systemctl; do command -v "$tool" >/dev/null; done
+  for tool in curl git tar flock runuser systemctl diff; do
+    command -v "$tool" >/dev/null || abort "Missing command: $tool"
+  done
   for f in "$override" docker-compose.override.yaml compose.override.yml compose.override.yaml; do
     [[ ! -e $f && ! -L $f ]] || abort "Existing override: $f"
   done
@@ -194,6 +217,7 @@ UNIT
   echo 'Ready: https://bog11.cloud/santa/'
 }
 
+[[ ${BASH_SOURCE[0]} == "$0" ]] || return 0
 case ${1:-check} in
   prepare|sync) receive "$1" ;;
   verify) check_live "$2" ;;

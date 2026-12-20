@@ -60,3 +60,26 @@ bash receiver sync
 test "$(cat state/www/html/revision.txt)" = "$GITHUB_SHA"
 test ! -f state/rejected
 echo 'Initial install, update, no-op, rollback, quarantine and recovery passed.'
+
+# Test the Docker labels without a daemon or access to the production host.
+(
+  source "$root/deploy/landing.sh"
+  temporary=/tmp/hstgr-example-dckr-mgr
+  persistent=/docker/bog11-landing-page
+  config=$persistent/docker-compose.yml
+  test "$(project_dir "$service" "$temporary" "$config")" = "$persistent"
+  test "$(project_dir "$service" "$persistent" "$config,$persistent/$override")" = "$persistent"
+  test "$(project_dir "$service" /opt/landing /opt/landing/docker-compose.yml)" = /opt/landing
+  expect_rejection() {
+    if (project_dir "$@") >/dev/null 2>&1; then
+      echo "Unexpected acceptance: $*" >&2
+      exit 1
+    fi
+  }
+  expect_rejection other "$temporary" "$config"
+  expect_rejection "$service" "$temporary" /docker/other/docker-compose.yml
+  expect_rejection "$service" "$temporary" "$config,/etc/extra.yml"
+  expect_rejection "$service" /opt/other "$config"
+  expect_rejection "$service" "$temporary" "$temporary/docker-compose.yml"
+  echo 'Hostinger and local Compose path tests passed.'
+)

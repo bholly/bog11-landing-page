@@ -8,15 +8,35 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101438;color:#fff4d8;font-family:system-ui,sans-serif}
 main{position:absolute;inset:0;overflow:hidden;isolation:isolate}canvas{image-rendering:pixelated;display:block}
 #world{width:100%;height:100%}#logo,#panel{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+#credit{position:absolute;left:50%;transform:translate(-50%,-100%);display:flex;align-items:center;gap:.65em;color:#ffefb5;white-space:nowrap;letter-spacing:.065em;font-weight:800;line-height:1.25;text-shadow:0 2px #1a1244,0 0 6px #191349}
+#credit::before,#credit::after{content:"";width:.85em;height:1em;background:#ffcf44;clip-path:polygon(40% 0,60% 0,60% 30%,72% 30%,72% 40%,100% 40%,100% 60%,72% 60%,72% 70%,60% 70%,60% 100%,40% 100%,40% 70%,28% 70%,28% 60%,0 60%,0 40%,28% 40%,28% 30%,40% 30%)}
 button{color:inherit;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;outline-offset:6px;position:relative}
 button:focus-visible{outline:3px solid #fff}
 button:hover{filter:brightness(1.13)}button:active,button.down{translate:0 3px;filter:brightness(1.28)}
 button canvas{width:100%;height:100%;pointer-events:none}
 #action,#extra{position:absolute;left:50%;transform:translateX(-50%)}
+#menu,#options{display:contents}
+#menu.finale{display:flex;position:absolute;inset:max(6%,env(safe-area-inset-top)) max(4%,env(safe-area-inset-right)) max(6%,env(safe-area-inset-bottom)) max(4%,env(safe-area-inset-left));align-items:center;justify-content:center;gap:min(4vw,5vh)}
+#family{max-width:52vw;max-height:76vh;min-width:0;object-fit:contain;image-rendering:pixelated;box-shadow:0 0 0 3px #241641,0 0 0 6px #ffdc72,0 0 0 9px #241641,0 8px 0 6px #0e0e35}
+.finale #options{display:flex;flex-direction:column;align-items:center;gap:2vh}
+.finale #options>*{position:static;transform:none}
+.finale #panel{width:min(36vw,84vh,540px)}
+.finale button{width:min(27vw,46vh,290px)}
+@media(max-aspect-ratio:11/10){
+ #menu.finale{flex-direction:column;gap:max(20px,4vh);top:max(68px,10vh,env(safe-area-inset-top))}
+ #family{max-width:86vw;max-height:min(41vh,calc(46vh - 38px))}
+ .finale #panel{width:min(90vw,65vh,540px)}
+ .finale button{width:min(60vw,33vh,290px)}
+}
 #heroes{position:absolute;left:50%;transform:translateX(-50%);bottom:max(4%,calc(env(safe-area-inset-bottom,0px) + 10px));display:flex;gap:min(2.5vw,2vh)}
 #heroes button{width:min(28vw,22vh,168px);aspect-ratio:76/56}
 @media(max-aspect-ratio:1/1){#heroes{bottom:max(9%,calc(env(safe-area-inset-bottom,0px) + 28px))}}
 #bar{position:absolute;top:max(env(safe-area-inset-top),clamp(12px,2.7vh,32px));right:max(env(safe-area-inset-right),clamp(14px,2vw,40px));display:flex;gap:clamp(9px,1vw,18px)}
+@media(max-width:480px) and (max-height:530px){
+ #credit:not([hidden])~#bar{left:max(14px,env(safe-area-inset-left));justify-content:space-between;pointer-events:none}
+ #bar button{pointer-events:auto}
+ #credit{letter-spacing:.025em;gap:.35em}
+}
 #bar button,#pad button{width:clamp(39px,5.9vh,60px);aspect-ratio:1;background:#12143ecc;box-shadow:inset 0 0 0 2px #879cde88,0 3px 0 #090e35;clip-path:polygon(0 5px,5px 5px,5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px))}
 svg{width:52%;height:52%;fill:currentColor;pointer-events:none}
 #pad{position:absolute;inset:auto max(5%,env(safe-area-inset-right)) max(5%,env(safe-area-inset-bottom)) max(5%,env(safe-area-inset-left));display:flex;gap:12px;pointer-events:none}
@@ -31,15 +51,21 @@ kbd{font:inherit;border:2px solid #939fd4;border-radius:4px;padding:.1em .45em;m
 </style>
 </head>
 <body>
-<main aria-label="Santas Sternennacht">
+<main aria-label="Santa’s Sternennacht">
 <canvas id="world" aria-label="Winterlandschaft mit Santa. Sammle die Geschenke und erreiche den Schlitten."></canvas>
-<canvas id="logo" role="img" aria-label="Santas Sternennacht"></canvas>
+<div id="credit">Familie Fehn präsentiert</div>
+<canvas id="logo" role="img" aria-label="Santa’s Sternennacht"></canvas>
 <canvas id="hud" hidden></canvas>
-<canvas id="panel" hidden></canvas>
 <div id="tip" role="status" hidden></div>
 <div id="help" hidden><kbd>←</kbd> <kbd>→</kbd> Laufen &nbsp; <kbd>Leertaste</kbd> Springen</div>
+<div id="menu">
+<img id="family" alt="Familie Fehn vor einer verschneiten Hütte unter dem Sternenhimmel" hidden>
+<div id="options">
+<canvas id="panel" hidden></canvas>
 <button id="action" aria-label="Spielen"><canvas></canvas></button>
 <button id="extra" hidden><canvas></canvas></button>
+</div>
+</div>
 <div id="heroes" role="group" aria-label="Spielfigur wählen">
 <button id="santaChoice" aria-label="Weihnachtsmann"><canvas></canvas></button>
 <button id="elfChoice" aria-label="Wichtel"><canvas></canvas></button>
@@ -75,7 +101,8 @@ const glyphs={
  0:'3e63636b63633e',1:'061e060606061f',2:'3e63030e38607f',3:'7e03031e03637e',4:'060e1e36667f06',5:'7f60607e03637e',6:'3e60607e63633e',7:'7f03060c181818',8:'3e63633e63633e',9:'3e63633f03033e','/':'0103060c183060','!':'03030303030003','-':'0000001f000000',' ':'00000000000000'
 };
 Object.assign(glyphs,{A:'1c3663637f6363',B:'7e63637e63637e',C:'3e63606060633e',D:'7c66636363667c',G:'3e63606f63633e',H:'6363637f636363',K:'63666c786c6663',O:'3e63636363633e',P:'7e63637e606060',R:'7e63637e6c6663',S:'3f60603e03037e',T:'7e7e1818181818',U:'6363636363633e'});
-function gw(k){return k==='I'||k===' '?4:k==='1'||k==='-'?5:k==='!'?2:k==='T'?6:7}
+glyphs['’']='03030604000000';
+function gw(k){return k==='’'?3:k==='I'||k===' '?4:k==='1'||k==='-'?5:k==='!'?2:k==='T'?6:7}
 function tw(s,gap=1){return [...s].reduce((n,k)=>n+gw(k)+gap,-gap)}
 function words(s,x,y,col,sx=1,sy=sx,gap=1){for(let k of s){let g=glyphs[k],w=gw(k);
 for(let j=0;j<7;j++){let row=parseInt(g.slice(j*2,j*2+2),16);if(k==='T')row>>=1;for(let i=0;i<w;i++)if(row&(1<<(w-i-1)))box(x+i*sx,y+j*sy,sx,sy,Array.isArray(col)?col[j]:col)}x+=(w+gap)*sx}}
@@ -89,10 +116,10 @@ function title(){
  for(let d=5;d>0;d--)draw(0,d,side);
  draw(0,0,colors);
  }
- layer('SANTAS',4,4,4,['#ffffff','#ffffff','#fffef7','#fffbe7','#fff5dc','#ffedc5','#fbdca0'],'#a45655');
+ layer('SANTA’S',4,4,4,['#ffffff','#ffffff','#fffef7','#fffbe7','#fff5dc','#ffedc5','#fbdca0'],'#a45655');
  layer('STERNENNACHT',42,3,5,['#fff3a6','#ffe974','#ffda4b','#ffca34','#ffb627','#ff9d20','#ff8a20'],'#a7392d');
- for(let x of [40,266]){star(x,19,7,'#ffb326');star(x,19,4,'#fffcbe');star(x+(x<100?-16:16),8,2,'#fffada')}
- star(70,4,3,'#fff');star(230,44,4,'#fff');star(18,70,2,'#fff');
+ for(let x of [30,276]){star(x,19,7,'#ffb326');star(x,19,4,'#fffcbe');star(x+(x<100?-16:16),8,2,'#fffada')}
+ star(60,4,3,'#fff');star(230,44,4,'#fff');star(18,70,2,'#fff');
  })}
 function button(el,label,play,blue=false){
  let a=el.firstChild;a.width=Math.max(110,tw(label)+34);a.height=34;el.setAttribute('aria-label',label[0]+label.slice(1).toLowerCase());
@@ -103,6 +130,8 @@ function button(el,label,play,blue=false){
  if(play){let xx=x-round(tw(label)/2)-15;for(let i=0;i<8;i++){let b=5-Math.floor(i*.7);box(xx+i,16-b,1,b*2+1,'#a82426');box(xx+i,15-b,1,b*2+1,'#ffed86')}}
  })
 }
+// Der VPS prüft den statischen Seitentitel. Im Browser gilt die Schreibweise des Logos.
+document.title=logo.getAttribute('aria-label');
 title();
 let sky,far,mid,near,stars=[],flakes=[],moonX,moonY;
 function ridge(w,y,h,col,snow){
@@ -712,7 +741,12 @@ function positionUI(){
  let lw=Math.min(w*(small?.93:.63),h*1.04),bw=Math.min(w*.54,Math.min(h*.45,Math.max(164,Math.min(h*.305,310))));
  if(mode==='home'){
  let top=small?Math.min(.25*h,.435*h-lw*.283-h*.044):h*.105;
+ const credit=$('credit');
+ credit.style.fontSize=clamp(lw*.04,12,32)+'px';
+ credit.style.top=round(top-lw*.018)+'px';
  place(logo,top,lw);place(action,top+lw*.282+h*(small?.052:.048),bw)
+ }else if(mode==='won'){
+ for(const el of [panel,action,extra])el.style.width='';
  }else if(mode!=='play'){
  let pw=Math.min(.91*w,h*.94),mid=h*(mode==='paused'||h<420?.405:.46);
  place(panel,mid-pw*.23,pw);place(action,mid+pw*.05,bw);place(extra,mid+pw*.05+bw*.36,bw)
@@ -722,6 +756,10 @@ function change(next){
  mode=next;$('help').hidden=mode!=='play'||level!==0||touch()||p.x>222;held.clear();jumpTime=0;releaseJump=false;tip('',0);
  logo.hidden=mode!=='home';hud.hidden=mode!=='play';action.hidden=mode==='play';$('pause').hidden=mode!=='play';$('pad').hidden=mode!=='play'||!touch();panel.hidden=mode==='play'||mode==='home';extra.hidden=panel.hidden||mode==='clear';
  $('heroes').hidden=mode!=='home'&&mode!=='paused';
+ $('credit').hidden=logo.hidden;
+ $('menu').classList.toggle('finale',mode==='won');
+ $('family').hidden=mode!=='won';
+ if(mode==='won'&&!$('family').src)$('family').src='winter.webp';
  for(let b of $('pad').children)b.classList.remove('down');
  if(mode==='home'){level=0;bank=bankTotal=0;respawn=0;scenery();loadMap(true);button(action,'SPIELEN',true)}
  if(!panel.hidden){

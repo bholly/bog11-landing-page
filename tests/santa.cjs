@@ -29,6 +29,10 @@ const localStorage = {getItem: key=>prefs.get(key), setItem: (key,value)=>prefs.
 const matchMedia = () => ({matches: true});
 let innerWidth = 393, innerHeight = 852;
 const js = fs.readFileSync('public/santa/index.html', 'utf8').split('<script>')[1].split('</script>')[0];
+const artwork = fs.readFileSync('public/santa/winter.webp');
+assert.equal(artwork.toString('ascii',0,4),'RIFF');
+assert.equal(artwork.toString('ascii',8,12),'WEBP');
+assert.equal(artwork.readUInt32LE(4)+8,artwork.length);
 
 eval(js + `
 function advance(n) {
@@ -58,6 +62,9 @@ function runCourse(pre, hold=12) {
 }
 
 assert.equal(hero.id,'santa');
+assert.equal($('credit').hidden,false);
+assert.equal($('family').hidden,true);
+assert.equal($('family').src,undefined);
 assert.equal($('heroes').hidden,false);
 $('elfChoice').onclick();
 assert.equal(hero.id,'elf');
@@ -69,6 +76,7 @@ events.keydown({code:'ArrowRight',preventDefault:noop});
 assert.equal(hero.id,'deer');
 assert.equal(mode,'home');
 activate();
+assert.equal($('credit').hidden,true);
 assert.equal($('heroes').hidden,true);
 events.keydown({code:'ArrowLeft',preventDefault:noop});
 advance(30);draw();assert(p.vx<0);
@@ -185,13 +193,21 @@ for (let i=0;i<levels.length;i++) {
   assert.equal(level,i);
   assert.equal(hero.id,'deer');
   runCourse(12);
+  assert.equal($('family').hidden,i!==4);
+  assert.equal($('menu').classList.finale,i===4);
   earned+=score;
   if (mode==='clear') activate();
 }
 assert.equal(mode,'won');
+assert.equal($('family').src,'winter.webp');
+assert.equal($('credit').hidden,true);
+innerWidth=393;innerHeight=852;layout();
+assert.equal($('family').hidden,false);
 assert.equal(bank+score,earned);
 assert.equal(bankTotal+gifts.length,127);
 activate();
+assert.equal($('family').hidden,true);
+assert.equal($('menu').classList.finale,false);
 assert.equal(level,0);
 assert.equal(bank+bankTotal,0);
 console.log('Touch, enemy, checkpoint, pause, retry and campaign tests passed.');

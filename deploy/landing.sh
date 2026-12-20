@@ -182,7 +182,7 @@ WantedBy=timers.target
 UNIT
   systemctl daemon-reload
   overlay > "$override"
-  trap 'trap - ERR; restore; exit 1' ERR
+  trap 'trap - EXIT; restore; exit 1' EXIT
   "${compose[@]}" -f "$override" config -q
   "${compose[@]}" -f "$override" up -d --no-build --pull never --no-deps "$service"
   local revision
@@ -190,7 +190,7 @@ UNIT
   if [[ ! $revision =~ ^[0-9a-f]{40}$ ]]; then false; fi
   (cd / && runuser -u "$unit" -- "$bin" verify "$revision")
   systemctl enable --now "$unit.timer"
-  trap - ERR
+  trap - EXIT
   echo 'Ready: https://bog11.cloud/santa/'
 }
 

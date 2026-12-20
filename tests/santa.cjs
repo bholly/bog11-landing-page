@@ -9,8 +9,10 @@ const graphics = new Proxy({}, {
 });
 function element(id) {
   return {
-    id, style: {}, children: [], classList: {add: noop, remove: noop},
-    getContext: () => graphics, setAttribute: noop,
+    id, style: {}, children: [], classList: {add: noop, remove: noop, toggle(name,value) { this[name]=value; }},
+    getContext: () => graphics, attrs: {},
+    setAttribute(name,value) { this.attrs[name]=value; },
+    getAttribute(name) { return this.attrs[name] ?? id; },
     firstChild: id ? element() : null
   };
 }
@@ -20,7 +22,10 @@ const document = {
   createElement: () => element(),
   addEventListener: noop
 };
-const addEventListener = noop, requestAnimationFrame = noop;
+const events = {};
+const addEventListener = (name,fn) => events[name]=fn, requestAnimationFrame = noop;
+const prefs = new Map();
+const localStorage = {getItem: key=>prefs.get(key), setItem: (key,value)=>prefs.set(key,value)};
 const matchMedia = () => ({matches: true});
 let innerWidth = 393, innerHeight = 852;
 const js = fs.readFileSync('public/santa/index.html', 'utf8').split('<script>')[1].split('</script>')[0];
@@ -52,13 +57,63 @@ function runCourse(pre, hold=12) {
     'Level '+(level+1)+' at '+Math.round(p.x)+' with lead '+pre+' / hold '+hold);
 }
 
+assert.equal(hero.id,'santa');
+assert.equal($('heroes').hidden,false);
+$('elfChoice').onclick();
+assert.equal(hero.id,'elf');
+assert.equal($('elfChoice').attrs['aria-pressed'],'true');
+assert.equal($('santaChoice').attrs['aria-pressed'],'false');
+assert.equal(savedHero(),hero);
+draw();
+events.keydown({code:'ArrowRight',preventDefault:noop});
+assert.equal(hero.id,'deer');
+assert.equal(mode,'home');
+activate();
+assert.equal($('heroes').hidden,true);
+events.keydown({code:'ArrowLeft',preventDefault:noop});
+advance(30);draw();assert(p.vx<0);
+down('jump');advance(15);draw();assert(!p.on);
+assert.equal(hero.id,'deer');
+pause();
+const frozenPlayer={...p};
+assert.equal($('heroes').hidden,false);
+$('elfChoice').onclick();
+draw();pause();draw();
+assert.deepEqual(p,frozenPlayer);
+assert.equal(hero.id,'elf');
+assert.equal($('heroes').hidden,true);
+change('home');
+prefs.set(heroKey,'invalid');assert.equal(savedHero().id,'santa');
+const storage={...localStorage};
+localStorage.setItem=localStorage.getItem=()=>{throw Error('disabled')};
+$('deerChoice').onclick();assert.equal(hero.id,'deer');
+assert.equal(savedHero().id,'santa');
+Object.assign(localStorage,storage);
+console.log('Selection, keyboard, storage and mid-jump pause passed.');
+
+// The extra gesture margin is exclusive to tablet fullscreen in either orientation.
+for (const [w,h,full,raised] of [
+  [393,852,true,false],[844,390,true,false],[960,600,false,false],
+  [960,600,true,true],[800,1280,true,true],[1280,800,false,false]
+]) {
+  innerWidth=w;innerHeight=h;document.fullscreenElement=full?{}:null;layout();
+  assert.equal($('pad').classList.raised,raised);
+  if (raised) assert(base/H < .73);
+}
+innerWidth=393;innerHeight=852;layout();
+console.log('Fullscreen tablet controls and unchanged phone layout passed.');
+
 assert.equal(levels.length,5);
 const giftCounts = [16,18,27,31,35];
 for (let i=0; i<levels.length; i++) {
   for (let pre=8; pre<=38; pre+=2) {
+    change('home');
+    const choice=heroes[(pre/2)%heroes.length];
+    $(choice.id+'Choice').onclick();
     begin(i);
     assert.equal(gifts.length,giftCounts[i]);
     runCourse(pre);
+    assert.equal(hero,choice);
   }
   console.log('Level',i+1,': 16 routes completed');
 }
@@ -117,15 +172,18 @@ for (let i=0;i<3;i++) {
   down('right'); advance(325); up('right');
 }
 assert.equal(mode,'lost');
+const beforeRetry=hero;
 activate();
+assert.equal(hero,beforeRetry);
 assert.equal(hearts,3);
 assert.equal(score,0);
 
 // Campaign progression must include levels four and five exactly once.
-change('home'); activate();
+change('home'); $('deerChoice').onclick(); activate();
 let earned=0;
 for (let i=0;i<levels.length;i++) {
   assert.equal(level,i);
+  assert.equal(hero.id,'deer');
   runCourse(12);
   earned+=score;
   if (mode==='clear') activate();

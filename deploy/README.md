@@ -2,7 +2,7 @@
 
 ## Ablauf
 
-1. Im Pull Request prüft GitHub Actions die Angular-Tests, 48 Spielverläufe, die Veröffentlichung in einem temporären Git-Repository und den Produktionsbuild.
+1. Im Pull Request prüft GitHub Actions die Angular-Tests, 80 Spielverläufe und zusätzliche Tests für kurze Sprünge, Gegner und Levelwechsel, die Veröffentlichung in einem temporären Git-Repository und den Produktionsbuild.
 2. Nach dem Merge in `main` wiederholt Actions die Prüfungen. Ein separater Job mit Schreibrecht für den Repository-Inhalt veröffentlicht ausschließlich den Build aus `dist/bog11-cloud/browser` auf `site-dist`. Dieser Zweig wird automatisch verwaltet. Auch direkte Pushes nach `main` lösen den Ablauf aus. Für verbindliche Reviews die Branch-Regeln in GitHub aktivieren.
 3. Der VPS fragt GitHub alle zwei Minuten ab. Nur wenn die in `revision.txt` angegebene Revision zur Spitze von `main` passt, übernimmt er eine neue Version. Der Dienst verarbeitet normale Dateien aus dem öffentlichen Repository, führt keine Build-Skripte aus und braucht weder Docker-Zugriff noch einen GitHub- oder SSH-Schlüssel.
 4. Nginx liest die Dateien über einen schreibgeschützten Mount. Der Dienst tauscht den relativen Link `www/html` atomar aus. Er prüft die Revision, die Startseite und die ausgelieferte Datei unter `/santa/` per HTTPS. Bei einem Fehler stellt er die vorherige Version wieder her und sperrt den fehlgeschlagenen Build lokal.

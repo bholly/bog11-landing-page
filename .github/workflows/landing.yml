@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npm test -- --watch=false
       - run: node tests/santa.cjs
+      - run: bash tests/publish.sh
       - run: npm run build
       - name: Check production output
         run: |
@@ -59,7 +60,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(cat revision.txt)" = "$GITHUB_SHA"
-          test -s index.html && test -s santa/index.html
+          test -s index.html
+          test -s santa/index.html
           gh auth setup-git
           git init -q -b site-dist
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
